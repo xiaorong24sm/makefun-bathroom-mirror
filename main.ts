@@ -80,7 +80,68 @@ function auditWinner(text: string): string[] {
   return notes;
 }
 
-const audit: string[] = auditWinner(line);
+// The mirror-note rubric, clause by clause. A note that survives
+// being read half-asleep, toothbrush in mouth, needs four beats:
+// a charge with a day count, a kindness that is already done, a
+// tribute that can be pictured, and a truce that ends the feud.
+interface Beat {
+  name: string;
+  test: (text: string) => boolean;
+  why: string;
+}
+
+const beats: Beat[] = [
+  {
+    name: "charge",
+    test: (text) => /^Day \d+ of the /.test(text),
+    why: "an ongoing household crime, counted in days, not a mood",
+  },
+  {
+    name: "kindness",
+    test: (text) => text.includes("coffee's on"),
+    why: "the kindness is already done, not promised for later",
+  },
+  {
+    name: "tribute",
+    test: (text) => text.includes("one clean towel"),
+    why: "the peace offering is a pictured object, priced at one",
+  },
+  {
+    name: "truce",
+    test: (text) => text.endsWith("no questions asked."),
+    why: "the last clause lowers the temperature instead of raising it",
+  },
+];
+
+function missingBeats(text: string): string[] {
+  const missing: string[] = [];
+  for (const beat of beats) {
+    if (!beat.test(text)) {
+      missing.push(`${beat.name}: ${beat.why}`);
+    }
+  }
+  return missing;
+}
+
+// Length is part of the joke's timing: a sticky note is read in
+// one breath, so the winner must sit well inside the 140 gate,
+// with the truce landing before the reader reaches the sink.
+function breathCheck(text: string): string[] {
+  const notes: string[] = [];
+  const chars = [...text].length;
+  if (chars > 125) notes.push("too long for one breath at the sink");
+  if (chars < 80) notes.push("too thin to hold four beats");
+  const commas = text.split(",").length - 1;
+  if (commas < 2) notes.push("needs commas to pace the beats");
+  if (commas > 4) notes.push("too many commas, the note stammers");
+  return notes;
+}
+
+const audit: string[] = [
+  ...auditWinner(line),
+  ...missingBeats(line),
+  ...breathCheck(line),
+];
 if (audit.some((note) => note.startsWith("no "))) {
   throw new Error(`winner failed audit: ${audit.join("; ")}`);
 }
